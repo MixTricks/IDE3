@@ -291,6 +291,52 @@ public class MenuDriver {
         //   • Use an ArrayList<Books> "seen" and the helper seenByTitleAuthor(...) to avoid double-counting.
         //   • Use String.format and printf for alignment similar to other reports.
         //   • Build the output Path with Paths.get(REPORTS_DIR, "course_" + fileSafeCourse + "_report.txt")
+        if (books.isEmpty()) {
+            System.out.println("No data loaded.");
+            return;
+        }
+
+        //asks for the course code
+        System.out.print("Enter course code (e.g., CSC 222): ");
+        String code = sc.nextLine().trim();
+        if (code.isEmpty()) {
+            System.out.println("Course code cannot be blank.");
+            return;
+        }
+        //brings the code to lowercase.
+        String codeNorm = code.toLowerCase(Locale.ROOT);
+
+        int count = 0;
+
+        String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        Path outPath = Paths.get(REPORTS_DIR, "course_"+ code + "_report.txt");
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(outPath))) {
+            out.printf("Books for " + code +  " Report  (%s)%n", ts);
+            out.println("---------------------------------------------------------------------------");
+            out.printf("%-30.30s %-22.22s %10s %-10.10s %-10.10s%n",
+                    "Title","Author","Price","Course","Tag");
+            out.println("---------------------------------------------------------------------------");
+            for (Books b : books) { //puts in the books within the txt file.
+                if (!b.getCourseCode().isBlank() &&
+                        b.getCourseCode().toLowerCase(Locale.ROOT).equals(codeNorm)) {
+                    String tag = b.isRequired() ? "[Required]" : "[Optional]";
+                    out.printf("%-30.30s %-22.22s $%9.2f %-10.10s %-10.10s%n",
+                            b.getTitle(), b.getAuthor(), b.getPrice(), b.getCourseCode(), tag);
+                    count++;
+                }
+            }
+            out.println("---------------------------------------------------------------------------");
+            //required total should add up to 122.08
+            //optional total should be 254.97
+            //total should be 377.05
+            if (count == 0) {
+                System.out.println("No textbook adoptions found for " + code + ".");
+            } else {
+                System.out.println("Saved report: " + outPath.toString());
+            }
+        }  catch (IOException e) {
+            System.out.println("Error writing " + outPath + ": " + e.getMessage());
+        }
     }
 
     // ===== Option 5 (YOU implement): export TOP-N most expensive =====
