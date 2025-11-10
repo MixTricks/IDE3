@@ -311,24 +311,26 @@ public class MenuDriver {
         String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
         Path outPath = Paths.get(REPORTS_DIR, "course_"+ code + "_report.txt");
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(outPath))) {
-            out.printf("Books for " + code +  " Report  (%s)%n", ts);
+            out.printf("Course Report - %s (%s)%n", code, ts);
             out.println("---------------------------------------------------------------------------");
-            out.printf("%-30.30s %-22.22s %10s %-10.10s %-10.10s%n",
-                    "Title","Author","Price","Course","Tag");
+            out.printf("%-30.30s %-22.22s %10s %-10.10s%n",
+                    "Title","Author","Price","Tag");
             out.println("---------------------------------------------------------------------------");
-            for (Books b : books) { //puts in the books within the txt file.
-                if (!b.getCourseCode().isBlank() &&
-                        b.getCourseCode().toLowerCase(Locale.ROOT).equals(codeNorm)) {
-                    String tag = b.isRequired() ? "[Required]" : "[Optional]";
-                    out.printf("%-30.30s %-22.22s $%9.2f %-10.10s %-10.10s%n",
-                            b.getTitle(), b.getAuthor(), b.getPrice(), b.getCourseCode(), tag);
-                    count++;
-                }
+            for (Books b : matches) { //puts in the books within the txt file.
+                 String tag = b.isRequired() ? "[Required]" : "[Optional]";
+                out.printf("%-30.30s %-22.22s $%9.2f %-10.10s%n",
+                        b.getTitle(), b.getAuthor(), b.getPrice(), tag);
+                count++;
             }
             out.println("---------------------------------------------------------------------------");
             //required total should add up to 122.08
             //optional total should be 254.97
             //total should be 377.05
+            out.printf("Required subtotal: $%.2f%n", req);
+            out.printf("Optional subtotal: $%.2f%n", opt);
+            out.printf("Grand total: $%.2f%n", grand);
+            out.printf("(%d unique books; d% duplicates ignored)%n", matches.size(),
+                    countDuplicates(books, norm) - matches.size());
             if (count == 0) {
                 System.out.println("No textbook adoptions found for " + code + ".");
             } else {
@@ -337,6 +339,28 @@ public class MenuDriver {
         }  catch (IOException e) {
             System.out.println("Error writing " + outPath + ": " + e.getMessage());
         }
+    }
+
+    private static int countDuplicates(ArrayList<Books> books, String courseNorm) {
+        ArrayList<Books> seen = new ArrayList<>();
+        int total = 0;
+        for (Books b: books) {
+            if (!b.getCourseCode().isBlank()
+            && b.getCourseCode().toLowerCase(Locale.ROOT).equals(courseNorm)) {
+                total++;
+            }
+        }
+        int unique = 0;
+        for (Books b: books) {
+            if (!b.getCourseCode().isBlank()
+                    && b.getCourseCode().toLowerCase(Locale.ROOT).equals(courseNorm)) {
+                if (!seenByTitleAuthor(seen, b)) {
+                    seen.add(b);
+                    unique++;
+                }
+            }
+        }
+        return total;
     }
 
     // ===== Option 5 (YOU implement): export TOP-N most expensive =====
@@ -359,6 +383,19 @@ public class MenuDriver {
         //   • new ArrayList<>(books) gives you a shallow copy to sort.
         //   • Comparator: (a, b) -> Double.compare(b.getPrice(), a.getPrice())
         //   • Path out = Paths.get(REPORTS_DIR, "top" + N + ".txt")
+        if (books.isEmpty()) {
+            System.out.println("No data loaded.");
+            return;
+        }
+
+        //asks for the top amount
+        System.out.print("Enter N for Top-N (1..140): ");
+        int N = Integer.parseInt(sc.nextLine());
+        if () {
+            System.out.println("Must be a number.");
+            return;
+        }
+
     }
 
     // ===== Option 6 (YOU implement): export PRICE STATS =====
@@ -377,6 +414,11 @@ public class MenuDriver {
         //   • Collect prices into ArrayList<Double> and Collections.sort ascending.
         //   • Use printf or String.format("%.2f", value) for two decimals.
         //   • Path out = Paths.get(REPORTS_DIR, "price_stats.txt")
+        if (books.isEmpty()) {
+            System.out.println("No data loaded.");
+            return;
+        }
+
     }
 
     // ===== Helper you may reuse in case 4 (dedupe by Title + Author) =====
