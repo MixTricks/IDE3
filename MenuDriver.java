@@ -299,12 +299,25 @@ public class MenuDriver {
         //asks for the course code
         System.out.print("Enter course code (e.g., CSC 222): ");
         String code = sc.nextLine().trim();
+
+        //if the course is left blank
         if (code.isEmpty()) {
             System.out.println("Course code cannot be blank.");
             return;
         }
         //brings the code to lowercase.
         String codeNorm = code.toLowerCase(Locale.ROOT);
+
+        //matches everything to the code the person puts in
+        ArrayList<Books> matches = new ArrayList<>();
+
+        for (Books b : books) {
+            // Ignore inventory-only books (no course code)
+            if (!b.getCourseCode().isBlank() &&
+                    b.getCourseCode().toLowerCase(Locale.ROOT).equals(codeNorm)) {
+                matches.add(b);
+            }
+        }
 
         int count = 0;
 
@@ -323,19 +336,68 @@ public class MenuDriver {
                 count++;
             }
             out.println("---------------------------------------------------------------------------");
+
+            ArrayList<Books> uniqueBooks = new ArrayList<>();
+            ArrayList<Books> duplicates = new ArrayList<>();
+
+            for (Books b : matches) {
+                boolean isDuplicate = false;
+
+                // Check if this book already exists in the unique list
+                for (Books u : uniqueBooks) {
+                    if (u.getTitle().equalsIgnoreCase(b.getTitle())) {
+                        // Found a duplicate title — mark it and stop checking
+                        isDuplicate = true;
+                        duplicates.add(b);
+                        break;
+                    }
+                }
+
+                // If it’s not a duplicate, add it to the unique list
+                if (!isDuplicate) {
+                    uniqueBooks.add(b);
+                }
+            }
+
             //required total should add up to 122.08
             //optional total should be 254.97
             //total should be 377.05
-            out.printf("Required subtotal: $%.2f%n", req);
-            out.printf("Optional subtotal: $%.2f%n", opt);
+            //CSC 222 money amounts to cross reference once this thing works.
+
+            double requiredTotal = 0.0;
+            double optionalTotal = 0.0;
+
+            for (Books b : uniqueBooks) {
+                System.out.printf("  %-20s $%6.2f (%s)%n",
+                        b.getTitle(), b.getPrice(), b.isRequired() ? "Required" : "Optional");
+
+                // Add to correct subtotal
+                if (b.isRequired()) {
+                    requiredTotal += b.getPrice();
+                } else {
+                    optionalTotal += b.getPrice();
+                }
+            }
+
+            //Adds up the grand
+            double grand = requiredTotal + optionalTotal;
+
+            //prints everything out in orderly fashion.
+            out.printf("Required subtotal: $%.2f%n", requiredTotal);
+            out.printf("Optional subtotal: $%.2f%n", optionalTotal);
             out.printf("Grand total: $%.2f%n", grand);
-            out.printf("(%d unique books; d% duplicates ignored)%n", matches.size(),
-                    countDuplicates(books, norm) - matches.size());
+            out.printf(" (%d unique books; %d duplicates ignored)%n", matches.size(),
+                    countDuplicates(books, codeNorm) - matches.size());
+
+
+           //checks to see if there are text book options.
             if (count == 0) {
                 System.out.println("No textbook adoptions found for " + code + ".");
             } else {
                 System.out.println("Saved report: " + outPath.toString());
             }
+
+            //if an error happens.
         }  catch (IOException e) {
             System.out.println("Error writing " + outPath + ": " + e.getMessage());
         }
@@ -343,20 +405,23 @@ public class MenuDriver {
 
     private static int countDuplicates(ArrayList<Books> books, String courseNorm) {
         ArrayList<Books> seen = new ArrayList<>();
+
+        //checks to see if it is not blank AND it equals to the lower case course code
         int total = 0;
         for (Books b: books) {
             if (!b.getCourseCode().isBlank()
-            && b.getCourseCode().toLowerCase(Locale.ROOT).equals(courseNorm)) {
+                    && b.getCourseCode().toLowerCase(Locale.ROOT).equals(courseNorm)) {
                 total++;
             }
         }
-        int unique = 0;
+        //counts unique
+        int uniqueBooks = 0;
         for (Books b: books) {
             if (!b.getCourseCode().isBlank()
                     && b.getCourseCode().toLowerCase(Locale.ROOT).equals(courseNorm)) {
                 if (!seenByTitleAuthor(seen, b)) {
                     seen.add(b);
-                    unique++;
+                    uniqueBooks++;
                 }
             }
         }
@@ -391,10 +456,10 @@ public class MenuDriver {
         //asks for the top amount
         System.out.print("Enter N for Top-N (1..140): ");
         int N = Integer.parseInt(sc.nextLine());
-        if () {
-            System.out.println("Must be a number.");
-            return;
-        }
+//        if () {
+//            System.out.println("Must be a number.");
+//            return;
+//        }
 
     }
 
