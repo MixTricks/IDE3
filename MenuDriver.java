@@ -61,8 +61,8 @@ public class MenuDriver {
                 case 1 -> listAllBooks(books);             // Implemented
                 case 2 -> searchByCourse(books, sc);        // Implemented
                 case 3 -> saveAllBooksReport(books);        // Implemented
-                case 4 -> saveCourseReport(books, sc);      // TODO: YOU implement this method
-                case 5 -> exportTopN(books, sc);            // TODO: YOU implement this method
+                case 4 -> saveCourseReport(books, sc);      // Finished 4 on 11/12/25
+                case 5 -> exportTopN(books, sc);            // Finished 5 on 11/14/25
                 case 6 -> exportPriceStats(books);          // TODO: YOU implement this method
                 case 0 -> System.out.println("Goodbye!");
                 default -> System.out.println("Please choose a valid option (0–6).");
@@ -100,8 +100,8 @@ public class MenuDriver {
         System.out.println("1) List all books");
         System.out.println("2) Search by course");
         System.out.println("3) Save ALL BOOKS report");
-        System.out.println("4) Save COURSE report (list + totals)   <-- YOU implement");
-        System.out.println("5) Export TOP-N most expensive          <-- YOU implement");
+        System.out.println("4) Save COURSE report (list + totals)");
+        System.out.println("5) Export TOP-N most expensive");
         System.out.println("6) Export PRICE STATS (min/max/avg/median) <-- YOU implement");
         System.out.println("0) Exit");
     }
@@ -386,7 +386,7 @@ public class MenuDriver {
             out.printf("Required subtotal: $%.2f%n", requiredTotal);
             out.printf("Optional subtotal: $%.2f%n", optionalTotal);
             out.printf("Grand total: $%.2f%n", grand);
-            out.printf(" (%d unique books; %d duplicates ignored)%n", matches.size(),
+            out.printf("(%d unique books; %d duplicates ignored)%n", matches.size(),
                     countDuplicates(books, codeNorm) - matches.size());
 
 
@@ -454,12 +454,55 @@ public class MenuDriver {
         }
 
         //asks for the top amount
-        System.out.print("Enter N for Top-N (1..140): ");
+        System.out.print("Enter N for Top-N (1.." + books.size() + "): ");
         int N = Integer.parseInt(sc.nextLine());
-//        if () {
-//            System.out.println("Must be a number.");
-//            return;
-//        }
+        //makes sure it is within range and a whole number. Or even a number it self.
+        while (true) {
+            try {
+                if (N >= 1 && N <= books.size()) {
+                    break;
+                }
+                System.out.println("Please enter a value between 1 and " + books.size());
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a whole number.");
+            }
+        }
+
+
+
+        //sorting through the list and comparing the highest to lowest.
+        ArrayList<Books> copy = new ArrayList<>(books);
+        copy.sort((a, b) -> Double.compare(b.getPrice(), a.getPrice()));
+        ArrayList<Books> topN = new ArrayList<>(copy.subList(0, N));
+
+        //calculates the entire total for everything within N
+        double total = 0.0;
+        for (Books s : topN) {
+            double price = s.getPrice();
+            total += price;
+        }
+        double avg = total / N;
+
+        //create a file with rank and output.
+        Path outPath = Paths.get(REPORTS_DIR, "top" + N + "_scores.txt");
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(outPath))) {
+            out.println("---------------------------------------------------------------------------");
+            out.printf("%-30.30s %-22.22s %10.10s%n",
+                    "Title","Author","Price");
+            out.println("---------------------------------------------------------------------------");
+            int rank = 1;
+            for (Books s : topN) {
+                out.printf("%-4d %-30.30s %-22.22s $%9.2f%n ",
+                        rank++, s.getTitle(), s.getAuthor(), s.getPrice());
+            }
+            out.println("---------------------------------------------------------------------------");
+            out.printf("Total:   %.2f%n", total);
+            out.printf("Average: %.2f%n", avg);
+        } catch (IOException e) {
+            System.out.println("Error writing " + outPath + ": " + e.getMessage());
+        }
+
+        System.out.println("Saved: " + outPath);
 
     }
 
