@@ -63,7 +63,7 @@ public class MenuDriver {
                 case 3 -> saveAllBooksReport(books);        // Implemented
                 case 4 -> saveCourseReport(books, sc);      // Finished 4 on 11/12/25
                 case 5 -> exportTopN(books, sc);            // Finished 5 on 11/14/25
-                case 6 -> exportPriceStats(books);          // TODO: YOU implement this method
+                case 6 -> exportPriceStats(books);          // Finished 6 on 11/16/25
                 case 0 -> System.out.println("Goodbye!");
                 default -> System.out.println("Please choose a valid option (0–6).");
             }
@@ -102,7 +102,7 @@ public class MenuDriver {
         System.out.println("3) Save ALL BOOKS report");
         System.out.println("4) Save COURSE report (list + totals)");
         System.out.println("5) Export TOP-N most expensive");
-        System.out.println("6) Export PRICE STATS (min/max/avg/median) <-- YOU implement");
+        System.out.println("6) Export PRICE STATS (min/max/avg/median)");
         System.out.println("0) Exit");
     }
 
@@ -368,9 +368,6 @@ public class MenuDriver {
             double optionalTotal = 0.0;
 
             for (Books b : uniqueBooks) {
-                System.out.printf("  %-20s $%6.2f (%s)%n",
-                        b.getTitle(), b.getPrice(), b.isRequired() ? "Required" : "Optional");
-
                 // Add to correct subtotal
                 if (b.isRequired()) {
                     requiredTotal += b.getPrice();
@@ -501,9 +498,7 @@ public class MenuDriver {
         } catch (IOException e) {
             System.out.println("Error writing " + outPath + ": " + e.getMessage());
         }
-
         System.out.println("Saved: " + outPath);
-
     }
 
     // ===== Option 6 (YOU implement): export PRICE STATS =====
@@ -527,6 +522,57 @@ public class MenuDriver {
             return;
         }
 
+        int N = books.size();
+
+        //collecting prices
+        ArrayList<Double> prices = new ArrayList<>();
+        for (Books b : books) {
+            prices.add(b.getPrice());
+        }
+
+
+        //starting values
+        double min = prices.get(0);
+        double max = prices.get(0);
+        double sum = 0.0;
+
+        for (double p : prices) {
+            if (p < min) {
+                min = p;
+            }
+            if (p > max) {
+                max = p;
+            }
+            sum += p;
+        }
+        double avg = sum / prices.size();
+
+
+        //Sorting the median and means with a copy of prices.
+        ArrayList<Double> sorted = new ArrayList<>(prices);
+        Collections.sort(sorted);
+        int n = sorted.size();
+        double median;
+        if (n % 2 == 1) {
+            // odd count
+            median = sorted.get(n / 2);
+        } else {
+            // even count, average of middle two
+            median = (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2.0;
+        }
+
+        //Printing out the file.
+        Path outPath = Paths.get(REPORTS_DIR, "price_stats.txt");
+        try (PrintWriter outFile = new PrintWriter(Files.newBufferedWriter(outPath))) {
+            outFile.printf("Count:  %d%n", N);
+            outFile.printf("Min:    $%.2f%n", min);
+            outFile.printf("Max:    $%.2f%n", max);
+            outFile.printf("Avg:    $%.2f%n", avg);
+            outFile.printf("Median: $%.2f%n", median);
+        } catch (IOException e) {
+            System.out.println("Error writing file: " + e.getMessage());
+        }
+        System.out.println("Saved: " + outPath);
     }
 
     // ===== Helper you may reuse in case 4 (dedupe by Title + Author) =====
